@@ -3,36 +3,24 @@
 Spherical registration of cortical and other closed surfaces using polymöbius transformations. The surfaces are
 aligned through scalar maps, such as sulcal depth or curvature.
 
-No installation is needed to try it: [polymöbiuslab](https://alegouhy.github.io/polymobiuslab/) runs the same registration in the web browser, on your own
-computer. This Python version adds the command line, scripts, and direct access to the files.
+To try it without installing anything: [polymöbiuslab](https://alegouhy.github.io/polymobiuslab/), in the web browser.
 
 ## Installation
 
-It needs Python 3.10 or newer. In a terminal:
+With Python 3.10 or newer:
 
 ```bash
 git clone https://github.com/alegouhy/polymobius.git
 cd polymobius
-python3 -m venv .venv            # an environment of its own; a conda environment works too
-source .venv/bin/activate        # on Windows: .venv\Scripts\activate
+python3 -m venv .venv
+source .venv/bin/activate
 pip install ".[jax]"
 ```
 
-Activate the environment again in each new terminal. To update: `git pull`, then the last line again.
+The registration runs with JAX (recommended, faster) or PyTorch (used for the paper). To install PyTorch instead: `pip install ".[torch]"`.
+With an NVIDIA graphics card: `pip install ".[cuda]"`, then `--device gpu`.
 
-The registration runs with [JAX](https://docs.jax.dev), which is recommended, or with [PyTorch](https://pytorch.org). Only one of them is needed:
-
-| | | |
-|---|---|---|
-| **JAX** | `pip install ".[jax]"` | compiled, three to four times faster on a CPU |
-| **PyTorch** | `pip install ".[torch]"` | used for the results of the paper: add `--engine torch` to reproduce them |
-
-Both run the same algorithm with the same settings, but not to the last digit: use the same one for all the subjects of a study. With both
-installed, JAX is used unless `--engine torch` is given. Everything else (spheres, maps, remeshing, applying a saved transformation) needs neither.
-
-**Graphics cards.** `--device gpu` runs the registration on a graphics card, in double or in single precision (`--float32`). For JAX on an NVIDIA card (Linux),
-install with `pip install ".[cuda]"`; this has not been tested yet. On a Mac, the CPU is the better choice: PyTorch is slower on the Apple GPU,
-and JAX only reaches it through a separate plugin, [jax-mps](https://pypi.org/project/jax-mps/), with which polymöbius has not been tested.
+With both installed, `--engine torch` selects PyTorch. The results differ slightly: use the same one for a whole study.
 
 ## First steps
 
@@ -40,18 +28,13 @@ and JAX only reaches it through a separate plugin, [jax-mps](https://pypi.org/pr
 polymobius gui
 ```
 
-opens the interface in the web browser. *Load an example* gives two surfaces to try it on; the button at the foot of the right pane then leads through the
-steps. See [Graphical interface](#graphical-interface).
-
-The same from the command line, for two cortical surfaces:
+opens the [interface](#graphical-interface) in the web browser; *Load an example* gives two surfaces to try it on. From the [command line](#command-line):
 
 ```bash
 polymobius spherify -i ref.white -o ref.sphere -sulc ref.sulc
 polymobius spherify -i mov.white -o mov.sphere -sulc mov.sulc
 polymobius register -r ref.sphere -m mov.sphere -rf ref.sulc -mf mov.sulc -o out/
 ```
-
-`out/` then holds the transformation, each sphere moved onto the other, and the moving map on the reference. See [Command line](#command-line).
 
 ## Command line
 
