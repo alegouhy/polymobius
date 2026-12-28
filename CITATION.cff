@@ -1,0 +1,35 @@
+cff-version: 1.2.0
+message: If you use this software, please cite the paper below.
+type: software
+title: polymöbius
+authors:
+  - family-names: Legouhy
+    given-names: Antoine
+version: 1.0.0
+license: PolyForm-Noncommercial-1.0.0
+repository-code: "https://github.com/alegouhy/polymobius"
+keywords:
+  - surface registration
+  - cortical surface
+  - Möbius transformations
+  - diffeomorphic registration
+  - neuroimaging
+preferred-citation:
+  type: article
+  title: "Block-matching registration on the sphere using polymöbius transformations"
+  authors:
+    - family-names: Legouhy
+      given-names: Antoine
+    - family-names: Heuer
+      given-names: Katja
+    - family-names: Martinez-Anhom
+      given-names: Kevin
+    - family-names: Traut
+      given-names: Nicolas
+    - family-names: Maikranz
+      given-names: Erik
+    - family-names: Toro
+      given-names: Roberto
+  year: 2026
+  doi: 10.48550/arXiv.2612.31741
+  url: "https://arxiv.org/abs/2612.31741"

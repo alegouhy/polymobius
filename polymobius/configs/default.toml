@@ -1,0 +1,69 @@
+# polymöbius default configuration.
+# Lengths and widths are in units of the block spacing of the level (the mean edge length of the icosphere of the block centres),
+# angles in degrees. Keys of [defaults] apply to every level; a level can override them.
+
+variant = "B"       # "A": the generators of the blocks, blended with a wide kernel; "B": one Möbius transformation fitted per neighbourhood of blocks
+metric = "cc"       # similarity of the maps: "cc" correlation, "cc2" squared correlation (contrast may be inverted), "mse" squared differences
+symmetric = true    # register both surfaces towards a halfway space (inverse-consistent), or deform the moving surface only
+
+[features]
+names = ["sulc"]
+weights = [1.0]
+
+[init]              # exhaustive rotation search: (grid step in degrees, smoothing in degrees, icosphere order) per stage
+search = true
+max_angle = 180.0
+stages = [[12.0, 8.0, 3], [3.0, 4.0, 4]]
+
+[defaults]
+ring = 3                # blocks are the ring-neighbourhoods of their centres on the working mesh
+smooth = 0.35           # smoothing of the feature maps
+sigma = 0.6             # width of the kernels of the velocity field (K_v)
+sigma_elastic = 0.6     # elastic-like regularisation: width of the smoothing of the accumulated field after each update (K_e)
+sigma_outlier = 3.0     # robust (Welsch) re-weighting scale
+fade = 0.22             # background weight of the fusion: updates with little support fade to zero
+contrast = 0.3          # blocks with a feature sd below this fraction of the median are ignored
+radius_start = 1.0      # block search radius at the first iteration of a level
+radius_decay = 0.7      # radius factor per iteration
+radius_min = 0.25
+radius_discrete = 0.5   # exhaustive search on a hexagonal grid above this radius, then Levenberg-Marquardt
+stop_update = 0.05      # stop a level when the 95th percentile of the update is below this
+stop_cc = 1e-3          # or when the mean block similarity improves by less than this
+fold_guard = true       # halve the update locally where triangles of the meshes would flip
+
+[variants.A]
+sigma_fusion = 1.5      # fluid-like regularisation: width of the kernel blending the block updates (K_f)
+
+[variants.B]
+sigma_fusion = 0.6      # the same, for the transformations of the neighbourhoods
+
+[[levels]]              # global Möbius transformation (rotation and dilation) fitted to the blocks of a coarse grid
+centres = 2             # icosphere order of the block centres
+work = 4                # working mesh order (feature maps are resampled on it)
+spins = [0, -20, 20]    # spins about the centre tried by the discrete block search
+iterations = 5
+global = true
+
+[[levels]]
+centres = 3
+work = 5
+spins = [0, -20, 20]
+iterations = 10
+spin_max = 20           # cap on the accumulated spin of the field at each centre
+sigma_elastic = 0.85
+
+[[levels]]
+centres = 4
+work = 6
+spins = [0, -10, 10]
+iterations = 10
+spin_max = 10
+sigma_elastic = 2.1
+
+[[levels]]
+centres = 5
+work = 7
+spins = [0]
+iterations = 10
+spin_max = 5
+sigma_elastic = 2.1
