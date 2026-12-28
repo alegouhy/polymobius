@@ -3,51 +3,55 @@
 Spherical registration of cortical and other closed surfaces using polymöbius transformations. The surfaces are
 aligned through scalar maps, such as sulcal depth or curvature.
 
-The transformation combines a global Möbius transformation G with a stationary velocity field v built from local Möbius
-generators (rotation ω and dilation β) attached to the vertices of icospheres. φ maps each point of the reference sphere to
-its corresponding point on the moving sphere (the moving maps resampled on the reference are M ∘ φ):
-
-* **forward**: φ = G ∘ exp(v), only the moving sphere is deformed;
-* **symmetric** (default): φ = H ∘ exp(v) ∘ H with H = G^½; both surfaces are moved halfway, so that registering B to A
-  with the roles of reference and moving swapped gives exactly the inverse transformation.
-
-The registration proceeds from coarse to fine:
-
-1. **Rotation search**: exhaustive search over rotations of the similarity of strongly smoothed maps (12° grid, then 3°).
-2. **Global level**: G is refined by a robust fit of one Möbius generator to the matches of the blocks centred on the vertices of an ico2.
-3. **Local levels** (block centres on ico3, ico4, ico5, matched on ico5, ico6, ico7 meshes): each adds a velocity field to v, with G and
-   the coarser fields fixed. At each iteration every block (the 3-ring of its centre on the working mesh) is matched by a local
-   rotation (search over translation and spin, then Levenberg–Marquardt) that maximises the similarity of the maps (by default their correlation, see `--metric`). The block
-   updates are fused into the generators at the block centres, smoothed, and halved locally if a triangle of either mesh would flip.
-
-The local generators are obtained in one of two variants:
-
-* **A**: the block rotations are averaged with a wide Gaussian kernel (σ = 1.5 block spacings), weighted by match confidence;
-* **B** (default): a 4-parameter Möbius transformation (rotation and dilation along the normal) is fitted to the matched points of each neighbourhood
-  (a block and its neighbours), then averaged with a narrow kernel (σ = 0.6 block spacings).
+No installation is needed to try it: [polymöbiuslab](https://alegouhy.github.io/polymobiuslab/) runs the same registration in the web browser, on your own
+computer. This Python version adds the command line, scripts, and direct access to the files.
 
 ## Installation
 
-Python ≥ 3.10. The registration runs with [JAX](https://docs.jax.dev), which is recommended, or with [PyTorch](https://pytorch.org): only one of them is needed.
+It needs Python 3.10 or newer. In a terminal:
 
 ```bash
 git clone https://github.com/alegouhy/polymobius.git
 cd polymobius
-pip install '.[jax]'         # recommended; on a computer with an NVIDIA graphics card: pip install '.[cuda]'
+python3 -m venv .venv            # an environment of its own; a conda environment works too
+source .venv/bin/activate        # on Windows: .venv\Scripts\activate
+pip install ".[jax]"
 ```
 
-With PyTorch alone: `pip install '.[torch]'`.
+Activate the environment again in each new terminal. To update: `git pull`, then the last line again.
 
-| | |
-|---|---|
-| **JAX** | compiled, three to four times faster on a CPU |
-| **PyTorch** | used for the results of the paper: add `--engine torch` to reproduce them |
+The registration runs with [JAX](https://docs.jax.dev), which is recommended, or with [PyTorch](https://pytorch.org). Only one of them is needed:
+
+| | | |
+|---|---|---|
+| **JAX** | `pip install ".[jax]"` | compiled, three to four times faster on a CPU |
+| **PyTorch** | `pip install ".[torch]"` | used for the results of the paper: add `--engine torch` to reproduce them |
 
 Both run the same algorithm with the same settings, but not to the last digit: use the same one for all the subjects of a study. With both
 installed, JAX is used unless `--engine torch` is given. Everything else (spheres, maps, remeshing, applying a saved transformation) needs neither.
 
-Both can run on a graphics card (`--device gpu`), in double or in single precision (`--float32`). On a Mac, the CPU is the better choice: PyTorch is slower on
-the Apple GPU, and JAX only reaches it through a separate plugin, [jax-mps](https://pypi.org/project/jax-mps/), with which polymöbius has not been tested.
+**Graphics cards.** `--device gpu` runs the registration on a graphics card, in double or in single precision (`--float32`). For JAX on an NVIDIA card (Linux),
+install with `pip install ".[cuda]"`; this has not been tested yet. On a Mac, the CPU is the better choice: PyTorch is slower on the Apple GPU,
+and JAX only reaches it through a separate plugin, [jax-mps](https://pypi.org/project/jax-mps/), with which polymöbius has not been tested.
+
+## First steps
+
+```bash
+polymobius gui
+```
+
+opens the interface in the web browser. *Load an example* gives two surfaces to try it on; the button at the foot of the right pane then leads through the
+steps. See [Graphical interface](#graphical-interface).
+
+The same from the command line, for two cortical surfaces:
+
+```bash
+polymobius spherify -i ref.white -o ref.sphere -sulc ref.sulc
+polymobius spherify -i mov.white -o mov.sphere -sulc mov.sulc
+polymobius register -r ref.sphere -m mov.sphere -rf ref.sulc -mf mov.sulc -o out/
+```
+
+`out/` then holds the transformation, each sphere moved onto the other, and the moving map on the reference. See [Command line](#command-line).
 
 ## Command line
 
@@ -302,6 +306,31 @@ def absolute(a, b, mask, weights=None):
 r = pm.register(ref, mov, metric=absolute)
 ```
 
+## Method
+
+The transformation combines a global Möbius transformation G with a stationary velocity field v built from local Möbius
+generators (rotation ω and dilation β) attached to the vertices of icospheres. φ maps each point of the reference sphere to
+its corresponding point on the moving sphere (the moving maps resampled on the reference are M ∘ φ):
+
+* **forward**: φ = G ∘ exp(v), only the moving sphere is deformed;
+* **symmetric** (default): φ = H ∘ exp(v) ∘ H with H = G^½; both surfaces are moved halfway, so that registering B to A
+  with the roles of reference and moving swapped gives exactly the inverse transformation.
+
+The registration proceeds from coarse to fine:
+
+1. **Rotation search**: exhaustive search over rotations of the similarity of strongly smoothed maps (12° grid, then 3°).
+2. **Global level**: G is refined by a robust fit of one Möbius generator to the matches of the blocks centred on the vertices of an ico2.
+3. **Local levels** (block centres on ico3, ico4, ico5, matched on ico5, ico6, ico7 meshes): each adds a velocity field to v, with G and
+   the coarser fields fixed. At each iteration every block (the 3-ring of its centre on the working mesh) is matched by a local
+   rotation (search over translation and spin, then Levenberg–Marquardt) that maximises the similarity of the maps (by default their correlation, see `--metric`). The block
+   updates are fused into the generators at the block centres, smoothed, and halved locally if a triangle of either mesh would flip.
+
+The local generators are obtained in one of two variants:
+
+* **A**: the block rotations are averaged with a wide Gaussian kernel (σ = 1.5 block spacings), weighted by match confidence;
+* **B** (default): a 4-parameter Möbius transformation (rotation and dilation along the normal) is fitted to the matched points of each neighbourhood
+  (a block and its neighbours), then averaged with a narrow kernel (σ = 0.6 block spacings).
+
 ## Configuration
 
 The defaults are in [`polymobius/configs/default.toml`](polymobius/configs/default.toml). A user file only lists what it
@@ -329,7 +358,7 @@ Settings of `[defaults]` apply to every level, those of `[variants.A]`/`[variant
 ## Tests
 
 ```bash
-pip install -e '.[dev,jax]'      # or '.[dev,torch]', or both
+pip install -e ".[dev,jax]"      # or ".[dev,torch]", or both
 pytest tests
 ```
 
